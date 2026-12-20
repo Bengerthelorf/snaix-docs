@@ -50,8 +50,28 @@ describe('product URL rewriting across Markdown and HTML', () => {
     ['mailto:docs@example.com', 'mailto:docs@example.com'],
     ['?view=all', '?view=all'],
     ['./assets/screen.png', './assets/screen.png'],
+    ['../images/demo.gif?size=full#preview', '/pikpaktui/images/demo.gif?size=full#preview'],
+    ['./images/local.png', './images/local.png'],
+    ['../../images/outside.png', '../../images/outside.png'],
   ])('resolves relative doc link %s using its source directory', (url, expected) => {
     expect(rewrite(url)).toBe(expected);
+  });
+
+  test.each([
+    ['progress-display.md', './images/inline-single.png'],
+    ['zh/progress-display.md', '../images/inline-single.png'],
+    ['zh-Hant/progress-display.md', '../images/inline-single.png'],
+  ])('serves product screenshots without transforming them in %s', (page, url) => {
+    const spec = { ...product, contentDir: 'src/content/bcmr/', base: '/bcmr' };
+    const source = { path: `/site/src/content/bcmr/${page}` };
+    const markdown: any = { type: 'root', children: [{ type: 'image', url }] };
+    remarkUrlRewriter({ products: [spec] })(markdown, source);
+    expect(markdown.children[0].url).toBe('/bcmr/images/inline-single.png');
+    const html: any = { type: 'root', children: [
+      { type: 'element', tagName: 'img', properties: { src: markdown.children[0].url }, children: [] },
+    ] };
+    rehypeLinkRewriter({ products: [spec] })(html, source);
+    expect(html.children[0].properties.src).toBe('/bcmr/images/inline-single.png');
   });
 
   test('relative links from a directory index point to siblings of that source file', () => {

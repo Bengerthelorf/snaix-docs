@@ -81,19 +81,17 @@ export function rewriteProductUrl(url: string, product: ProductRewriteSpec, file
   }
 
   // Published pages have directory URLs, while Markdown references are relative
-  // to source files. Resolve doc links before the browser can nest them under
-  // the current page, and leave assets for Astro's asset handling.
+  // to source files. Files under docs/images are served by sync-images.sh.
   const relative = !/^(?:[a-z][a-z\d+.-]*:|[/#?])/i.test(url);
-  if (relativeDocs && relative) {
+  if (relative && source !== undefined) {
     const [, target = '', suffix = ''] = url.match(/^([^?#]*)(.*)$/)!;
-    if (!posix.extname(target) || /\.mdx?$/i.test(target)) {
-      if (source !== undefined) {
-        const resolved = posix.normalize(posix.join(posix.dirname(source), target));
-        if (!resolved.startsWith('../')) {
-          const route = sourceRoute(resolved, product) + suffix;
-          return base + (applyFragmentRewrite(route, product) ?? route);
-        }
-      }
+    const resolved = posix.join(posix.dirname(source), target);
+    if (resolved.startsWith('images/') && /\.(?:png|jpe?g|svg|gif|webp)$/i.test(target)) {
+      return `${base}/${resolved}${suffix}`;
+    }
+    if (relativeDocs && !resolved.startsWith('../') && (!posix.extname(target) || /\.mdx?$/i.test(target))) {
+      const route = sourceRoute(resolved, product) + suffix;
+      return base + (applyFragmentRewrite(route, product) ?? route);
     }
     return url;
   }
