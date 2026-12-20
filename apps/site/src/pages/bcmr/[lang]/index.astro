@@ -2,14 +2,8 @@
 import DefaultLayout from '@snaix/docs-theme/layouts/DefaultLayout.astro';
 import TopBar from '@snaix/docs-theme/components/TopBar.astro';
 import Footer from '@snaix/docs-theme/components/Footer.astro';
-import {
-  BlockReveal,
-  Scramble,
-  Tally,
-  Typewriter,
-  CommandStream,
-} from '@snaix/docs-theme';
-import type { CmdLine } from '@snaix/docs-theme';
+import { BlockReveal, Scramble, Typewriter } from '@snaix/docs-theme';
+import BcmrTerminal from '../../../components/BcmrTerminal.astro';
 import { resolveLocale } from '../../../lib/docs.ts';
 import { product } from '../../../lib/product.ts';
 
@@ -31,15 +25,6 @@ const copy = {
     lede: '在本地或通过 SSH 复制文件。用 BLAKE3 校验内容，续传未完成的文件，并查看传输进度。',
     install: '↳ 安装',
     docs: '阅读文档',
-    deviceTagVerified: '--verify',
-    deviceComment: '# 14.2 gb · 本地 → SSH',
-    deviceSrc: '源',
-    deviceDst: '目标',
-    deviceHash: '哈希',
-    deviceMode: '模式',
-    deviceModeVal: '--resume',
-    deviceConn: '连接',
-    deviceFootline: 'SSH · 并行连接',
     ribbon: [
       { n: '01', t: '内容校验', d: '用哈希比较复制前后的文件。' },
       { n: '02', t: '断点续传', d: '复用未完成传输中已有的数据。' },
@@ -57,9 +42,8 @@ const copy = {
       { n: '03', t: '本地 + SSH', d: '本地复制、上传和下载使用相同的路径语法。' },
       { n: '04', t: 'reflink + 稀疏文件', d: '在支持的文件系统上使用写时复制克隆和稀疏输出。' },
       { n: '05', t: '压缩 + 去重', d: 'Zstd/LZ4 线路压缩；Linux/macOS 的 serve 缓存可复用 ≥16 MiB 上传中的分块。' },
-      { n: '06', t: 'JSON + 进度', d: '--json 输出 NDJSON 事件；--progress tui 在终端显示传输进度。' },
+      { n: '06', t: 'JSON + 进度', d: '终端默认在命令下方显示进度。用 --progress=plain 保留静态摘要，或用 --json 输出 NDJSON 事件。' },
     ],
-    examples: '命令示例',
     sec4: '§ 04 · 开始',
     sec4Headline: ['复制。', '校验。', '续传。'],
     installBig: '安装 bcmr ↳',
@@ -76,15 +60,6 @@ const copy = {
     lede: '在本機或透過 SSH 複製檔案。用 BLAKE3 驗證內容，續傳未完成的檔案，並查看傳輸進度。',
     install: '↳ 安裝',
     docs: '閱讀文件',
-    deviceTagVerified: '--verify',
-    deviceComment: '# 14.2 gb · 本機 → SSH',
-    deviceSrc: '來源',
-    deviceDst: '目標',
-    deviceHash: '雜湊',
-    deviceMode: '模式',
-    deviceModeVal: '--resume',
-    deviceConn: '連線',
-    deviceFootline: 'SSH · 平行連線',
     ribbon: [
       { n: '01', t: '內容驗證', d: '用雜湊比較複製前後的檔案。' },
       { n: '02', t: '斷點續傳', d: '重用未完成傳輸中已有的資料。' },
@@ -102,9 +77,8 @@ const copy = {
       { n: '03', t: '本機 + SSH', d: '本機複製、上傳與下載使用相同的路徑語法。' },
       { n: '04', t: 'reflink + 稀疏檔案', d: '在支援的檔案系統上使用寫入時複製複本和稀疏輸出。' },
       { n: '05', t: '壓縮 + 去重', d: 'Zstd/LZ4 線路壓縮；Linux/macOS 的 serve 快取可重用 ≥16 MiB 上傳中的區塊。' },
-      { n: '06', t: 'JSON + 進度', d: '--json 輸出 NDJSON 事件；--progress tui 在終端顯示傳輸進度。' },
+      { n: '06', t: 'JSON + 進度', d: '終端機預設在指令下方顯示進度。用 --progress=plain 保留靜態摘要，或用 --json 輸出 NDJSON 事件。' },
     ],
-    examples: '指令範例',
     sec4: '§ 04 · 開始',
     sec4Headline: ['複製。', '驗證。', '續傳。'],
     installBig: '安裝 bcmr ↳',
@@ -113,15 +87,8 @@ const copy = {
   },
 } as const;
 
-const t = copy[locale.code as 'zh' | 'zh-Hant'];
-
-const terminalScript: CmdLine[] = [
-  { type: 'prompt', text: 'bcmr copy -r -V ./dataset/ ~/Backup/' },
-  { type: 'blank' },
-  { type: 'prompt', text: 'bcmr copy -r -V ./dataset/ user@node-04:/srv/' },
-  { type: 'blank' },
-  { type: 'prompt', text: 'bcmr copy -C -V ./big.iso user@node-04:/iso/' },
-];
+const lang = locale.code as 'zh' | 'zh-Hant';
+const t = copy[lang];
 ---
 <DefaultLayout title={t.title} description={t.lede} lang={locale.lang ?? locale.code}>
   <div class="page home">
@@ -165,31 +132,7 @@ const terminalScript: CmdLine[] = [
           </div>
         </div>
 
-        <aside class="hero-device">
-          <div class="device-head">
-            <div class="t-small">transfer · example</div>
-            <div class="chip is-blue"><span class="dot"/>{t.deviceTagVerified}</div>
-          </div>
-          <div style="padding: 16px; background: var(--c-ink-0); color: var(--c-paper-pure); font-family: var(--mono); font-size: 12px; line-height: 1.7;">
-            <div style="color: var(--c-steel-5);">{t.deviceComment}</div>
-            <div>{t.deviceSrc}  <b style="color: var(--c-paper-pure);">./dataset/</b></div>
-            <div>{t.deviceDst} <b style="color: var(--c-paper-pure);">user@node-04:/srv/</b></div>
-            <div style="margin: 10px 0; color: var(--c-steel-3);">────────────────</div>
-            <div>{t.deviceHash} <span style="color: var(--c-blue-dim);">BLAKE3</span> · {t.deviceTagVerified}</div>
-            <div>{t.deviceMode} <span style="color: var(--c-yellow);">{t.deviceModeVal}</span></div>
-            <div>{t.deviceConn} SSH · <span style="color: var(--c-yellow);"><Tally client:visible to={4} duration={700} /></span> workers</div>
-            <div style="margin-top: 10px; background: var(--c-steel-9); height: 6px; position: relative; overflow: hidden;">
-              <div style="position: absolute; inset: 0; right: 18%; background: var(--c-blue-dim);" />
-            </div>
-            <div style="margin-top: 6px; display: flex; justify-content: space-between; color: var(--c-steel-5);">
-              <span>82%</span><span>11.6 / 14.2 gb</span>
-            </div>
-          </div>
-          <div class="device-footline">
-            <span class="t-mono-sm">{t.deviceFootline}</span>
-            <span class="t-mono-sm" style="color: var(--blue);">● demo</span>
-          </div>
-        </aside>
+        <BcmrTerminal view="single" lang={lang} />
       </div>
 
       <div class="hero-ribbon rule-t">
@@ -216,16 +159,7 @@ const terminalScript: CmdLine[] = [
         </div>
       </div>
 
-      <div class="terminal-shell">
-        <div class="terminal-chrome">
-          <div class="terminal-lights"><span/><span/><span/></div>
-          <div class="t-mono-sm">zsh · {bcmrProduct.title} {String(bcmrProduct.version ?? '').replace(/^v/, '')}</div>
-          <div class="t-mono-sm" style="color: var(--steel-5);">{t.examples}</div>
-        </div>
-        <div class="terminal-body">
-          <CommandStream client:visible lines={terminalScript} />
-        </div>
-      </div>
+      <BcmrTerminal view="parallel" lang={lang} />
     </section>
 
     <section class="home-section home-principles">

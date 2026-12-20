@@ -3,25 +3,11 @@ import WorkbenchEntry from '../../components/workbench/WorkbenchEntry.astro';
 import DefaultLayout from '@snaix/docs-theme/layouts/DefaultLayout.astro';
 import TopBar from '@snaix/docs-theme/components/TopBar.astro';
 import Footer from '@snaix/docs-theme/components/Footer.astro';
-import {
-  BlockReveal,
-  Scramble,
-  Tally,
-  Typewriter,
-  CommandStream,
-} from '@snaix/docs-theme';
-import type { CmdLine } from '@snaix/docs-theme';
+import { BlockReveal, Scramble, Typewriter } from '@snaix/docs-theme';
+import BcmrTerminal from '../../components/BcmrTerminal.astro';
 import { product } from '../../lib/product.ts';
 
 const bcmrProduct = product('bcmr');
-
-const terminalScript: CmdLine[] = [
-  { type: 'prompt', text: 'bcmr copy -r -V ./dataset/ ~/Backup/' },
-  { type: 'blank' },
-  { type: 'prompt', text: 'bcmr copy -r -V ./dataset/ user@node-04:/srv/' },
-  { type: 'blank' },
-  { type: 'prompt', text: 'bcmr copy -C -V ./big.iso user@node-04:/iso/' },
-];
 
 const features = [
   { n: '01', t: 'BLAKE3 verification', d: '--verify compares the source and copied data with BLAKE3.', mark: 'sq', color: 'var(--ink)' },
@@ -29,7 +15,7 @@ const features = [
   { n: '03', t: 'local + SSH', d: 'Use the same copy syntax for local disks, uploads and downloads.', mark: 'tr', color: 'var(--blue)' },
   { n: '04', t: 'reflink + sparse', d: 'Use copy-on-write clones and sparse output on supported filesystems.', mark: 'sq', color: 'var(--yellow)' },
   { n: '05', t: 'compression + dedup', d: 'Zstd/LZ4 wire compression; Linux/macOS serve caches reuse blocks in uploads ≥16 MiB.', mark: 'ci', color: 'var(--ink)' },
-  { n: '06', t: 'JSON + progress', d: '--json emits NDJSON events. --progress tui displays transfer progress in the terminal.', mark: 'tr', color: 'var(--red)' },
+  { n: '06', t: 'JSON + progress', d: 'See progress below the command. Use --progress=plain for a static summary or --json for NDJSON events.', mark: 'tr', color: 'var(--red)' },
 ] as const;
 ---
 <DefaultLayout title="bcmr — copy, verify and resume" description="Copy files locally or over SSH. Verify content with BLAKE3 and resume interrupted transfers.">
@@ -79,31 +65,7 @@ const features = [
           </div>
         </div>
 
-        <aside class="hero-device">
-          <div class="device-head">
-            <div class="t-small">transfer · example</div>
-            <div class="chip is-blue"><span class="dot"/>--verify</div>
-          </div>
-          <div style="padding: 16px; background: var(--c-ink-0); color: var(--c-paper-pure); font-family: var(--mono); font-size: 12px; line-height: 1.7;">
-            <div style="color: var(--c-steel-5);"># 14.2 gb · local → ssh</div>
-            <div>src  <b style="color: var(--c-paper-pure);">./dataset/</b></div>
-            <div>dst  <b style="color: var(--c-paper-pure);">user@node-04:/srv/</b></div>
-            <div style="margin: 10px 0; color: var(--c-steel-3);">────────────────</div>
-            <div>hash <span style="color: var(--c-blue-dim);">BLAKE3</span> · readback</div>
-            <div>mode <span style="color: var(--c-yellow);">--resume</span></div>
-            <div>conn SSH · <span style="color: var(--c-yellow);"><Tally client:visible to={4} duration={700} /></span> workers</div>
-            <div style="margin-top: 10px; background: var(--c-steel-9); height: 6px; position: relative; overflow: hidden;">
-              <div style="position: absolute; inset: 0; right: 18%; background: var(--c-blue-dim);" />
-            </div>
-            <div style="margin-top: 6px; display: flex; justify-content: space-between; color: var(--c-steel-5);">
-              <span>82%</span><span>11.6 / 14.2 gb</span>
-            </div>
-          </div>
-          <div class="device-footline">
-            <span class="t-mono-sm">SSH · parallel connections</span>
-            <span class="t-mono-sm" style="color: var(--blue);">● demo</span>
-          </div>
-        </aside>
+        <BcmrTerminal view="single" />
       </div>
 
       <div class="hero-ribbon rule-t">
@@ -152,16 +114,7 @@ const features = [
         </div>
       </div>
 
-      <div class="terminal-shell">
-        <div class="terminal-chrome">
-          <div class="terminal-lights"><span/><span/><span/></div>
-          <div class="t-mono-sm">zsh · {bcmrProduct.title} {String(bcmrProduct.version ?? '').replace(/^v/, '')}</div>
-          <div class="t-mono-sm" style="color: var(--steel-5);">command examples</div>
-        </div>
-        <div class="terminal-body">
-          <CommandStream client:visible lines={terminalScript} />
-        </div>
-      </div>
+      <BcmrTerminal view="parallel" />
     </section>
 
     <section class="home-section home-principles">

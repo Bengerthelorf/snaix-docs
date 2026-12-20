@@ -1,0 +1,119 @@
+---
+import { product } from '../lib/product.ts';
+
+interface Props {
+  view: 'single' | 'parallel';
+  lang?: 'en' | 'zh' | 'zh-Hant';
+}
+
+const { view, lang = 'en' } = Astro.props;
+const { href } = product('bcmr');
+const guide = href(`${lang === 'en' ? '' : '/' + lang}/docs/progress-display/`);
+const labels = {
+  en: {
+    single: 'Local copy',
+    guide: 'Read the progress display',
+    copy: 'BCMR shows the progress, speed and ETA for clip.mov below the copy command.',
+    download: 'Four files download in parallel over Direct. The progress rows collapse into a single verified result.',
+    limit: 'Loopback · 4 MiB/s cap',
+    examples: 'Copy, upload and download commands',
+    still: 'Still image',
+    play: 'Play GIF',
+  },
+  zh: {
+    single: '本地复制',
+    guide: '怎样读进度',
+    copy: 'BCMR 在复制命令下方显示 clip.mov 的进度、速度和预计剩余时间。',
+    download: '通过 Direct 并行下载四个文件，完成后进度收起，只留一行校验结果。',
+    limit: '本机回环 · 限速 4 MiB/s',
+    examples: '复制、上传和下载命令',
+    still: '查看静态图',
+    play: '播放 GIF',
+  },
+  'zh-Hant': {
+    single: '本機複製',
+    guide: '判讀進度',
+    copy: 'BCMR 在複製指令下方顯示 clip.mov 的進度、速度和預計剩餘時間。',
+    download: '透過 Direct 平行下載四個檔案，完成後收起進度，只留一列驗證結果。',
+    limit: '本機迴路 · 限速 4 MiB/s',
+    examples: '複製、上傳和下載指令',
+    still: '查看靜態圖',
+    play: '播放 GIF',
+  },
+}[lang];
+---
+{view === 'single' ? (
+  <aside class="hero-device terminal-shell">
+    <div class="terminal-chrome">
+      <span class="t-small">{labels.single}</span>
+      <span class="t-mono-sm">--verify</span>
+    </div>
+    <picture>
+      <source media="(min-width: 760px) and (max-width: 1180px)" srcset={href('/images/inline-single.png')} width="1600" height="176" />
+      <img src={href('/images/inline-compact.png')} width="672" height="256" alt={labels.copy} />
+    </picture>
+    <a class="t-mono-sm" href={guide}>{labels.guide} <span aria-hidden="true">↗</span></a>
+  </aside>
+) : (
+  <div class="terminal-shell" data-bcmr-recording>
+    <div class="terminal-chrome">
+      <div class="terminal-lights" aria-hidden="true"><span/><span/><span/></div>
+      <span class="t-mono-sm"><span class="transport">Direct · </span>{labels.limit}</span>
+      <button type="button" class="t-mono-sm" hidden data-still={labels.still}>{labels.play}</button>
+      <noscript><a href={href('/images/demo.gif')}>{labels.play}</a></noscript>
+    </div>
+    <picture>
+      <source media="(max-width: 759px)" width="832" height="536"
+        srcset={href('/images/inline-parallel-small.png')} data-gif={href('/images/demo-compact.gif')} />
+      <img width="1600" height="416" loading="lazy" alt={labels.download}
+        src={href('/images/inline-parallel.png')} data-gif={href('/images/demo.gif')} />
+    </picture>
+    <details class="t-mono-sm">
+      <summary>{labels.examples}</summary>
+      <pre><code>{`bcmr copy -r -V ./dataset/ ~/Backup/
+bcmr copy -r -V ./dataset/ user@node-04:/srv/
+bcmr copy -r -V user@node-04:/srv/dataset/ ./archive/
+bcmr copy -C -V ./big.iso user@node-04:/iso/`}</code></pre>
+    </details>
+  </div>
+)}
+
+<script>
+  for (const recording of document.querySelectorAll('[data-bcmr-recording]')) {
+    const button = recording.querySelector('button')!;
+    const small = recording.querySelector('source')!;
+    const wide = recording.querySelector('img')!;
+    const smallPoster = small.srcset;
+    const widePoster = wide.src;
+    const playLabel = button.textContent;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let playing = false;
+
+    function showAnimation(enabled: boolean) {
+      playing = enabled;
+      small.srcset = enabled ? small.dataset.gif! : smallPoster;
+      wide.src = enabled ? wide.dataset.gif! : widePoster;
+      button.textContent = enabled ? button.dataset.still! : playLabel;
+    }
+
+    button.addEventListener('click', () => showAnimation(!playing));
+    reduced.addEventListener('change', () => showAnimation(!reduced.matches));
+    if (!reduced.matches) showAnimation(true);
+    button.hidden = false;
+  }
+</script>
+
+<style>
+  .hero-device { padding: 0; }
+  .hero-device .terminal-chrome { justify-content: space-between; }
+  .hero-device a, details { padding: 12px 14px; border-top: 1px solid var(--ink); }
+  .hero-device a { display: flex; justify-content: space-between; }
+  summary { cursor: pointer; }
+  pre { margin-top: 12px; overflow-x: auto; line-height: 1.7; }
+  picture, img { display: block; width: 100%; height: auto; }
+  button { margin: -8px -8px -8px auto; padding: 12px 8px; }
+  button, a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 420px) {
+    .terminal-lights, .transport { display: none; }
+  }
+</style>
